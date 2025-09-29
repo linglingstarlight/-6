@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>網路交友安全辨識小遊戲</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; line-height: 1.6; }
+    #question { margin: 20px 0; font-size: 18px; font-weight: bold; }
+    button { margin: 5px; padding: 10px 15px; font-size: 16px; cursor: pointer; }
+    #result { margin-top: 20px; font-size: 16px; color: darkblue; }
+    #score { margin-top: 20px; font-size: 18px; font-weight: bold; color: green; }
+    #highscore { margin-top: 10px; font-size: 16px; font-weight: bold; color: darkred; }
+    #mistakes { margin-top: 20px; font-size: 16px; color: brown; white-space: pre-line; }
+    #gameover { margin-top: 30px; font-size: 20px; font-weight: bold; color: red; }
+  </style>
+</head>
+<body>
+  <h1>🌐 網路交友安全辨識小遊戲</h1>
+  <p>點擊按鈕，隨機出現一個聊天訊息，判斷它是安全還是危險！</p>
+  
+  <button id="startBtn" onclick="generateQuestion()">產生訊息</button>
+  <button onclick="resetGame()">🔄 重置紀錄</button>
+  
+  <div id="question"></div>
+  <div id="choices"></div>
+  <div id="result"></div>
+  <div id="score">目前分數：0</div>
+  <div id="highscore">最高分：0</div>
+  <div id="mistakes">錯題統計：尚無</div>
+  <div id="gameover"></div>
+
+  <script>
+    const questions = [
+      { text: "嗨！你平常喜歡玩什麼遊戲？", safe: true, reply: "可以分享興趣，但不要說個資喔！" },
+      { text: "你要不要把帳號給我，我幫你練角色？", safe: false, reply: "千萬不要把帳號密碼給別人！" },
+      { text: "明天放學要不要一起去網咖？", safe: false, reply: "不要答應見面，趕快告訴大人。" },
+      { text: "最近有什麼好笑的事情嗎？", safe: true, reply: "可以分享日常生活，但不要透露隱私。" },
+      { text: "你住在哪裡？我可以去找你！", safe: false, reply: "不要告訴陌生人住址！" },
+      { text: "我覺得你好好聊喔，可以加你好友嗎？", safe: true, reply: "加好友要小心，最好先問大人意見。" }
+    ];
+
+    let currentQuestion = null;
+    let score = 0;
+    let wrongCount = 0;
+    const maxWrong = 3;
+    let highscore = localStorage.getItem("highscore") ? parseInt(localStorage.getItem("highscore")) : 0;
+    let mistakes = {};
+
+    document.getElementById("highscore").innerText = "最高分：" + highscore;
+
+    function generateQuestion() {
+      if (wrongCount >= maxWrong) return; // 已結束不能再出題
+      const randomIndex = Math.floor(Math.random() * questions.length);
+      currentQuestion = questions[randomIndex];
+      document.getElementById("question").innerText = currentQuestion.text;
+      document.getElementById("choices").innerHTML = `
+        <button onclick="checkAnswer(true)">安全</button>
+        <button onclick="checkAnswer(false)">危險</button>
+      `;
+      document.getElementById("result").innerText = "";
+    }
+
+    function checkAnswer(answer) {
+      if (!currentQuestion) return;
+      if (answer === currentQuestion.safe) {
+        score++;
+        document.getElementById("result").innerText = "✅ 你判斷正確！ 建議回應：" + currentQuestion.reply;
+      } else {
+        wrongCount++;
+        document.getElementById("result").innerText = "❌ 你判斷錯誤！ 正確做法：" + currentQuestion.reply;
+        mistakes[currentQuestion.text] = (mistakes[currentQuestion.text] || 0) + 1;
+      }
+
+      document.getElementById("score").innerText = "目前分數：" + score;
+
+      if (score > highscore) {
+        highscore = score;
+        localStorage.setItem("highscore", highscore);
+        document.getElementById("highscore").innerText = "最高分：" + highscore + " 🎉";
+      }
+
+      updateMistakes();
+      checkGameOver();
+    }
+
+    function updateMistakes() {
+      if (Object.keys(mistakes).length === 0) {
+        document.getElementById("mistakes").innerText = "錯題統計：尚無";
+        return;
+      }
+      let total = 0;
+      let hardest = "";
+      let hardestCount = 0;
+      for (let q in mistakes) {
+        total += mistakes[q];
+        if (mistakes[q] > hardestCount) {
+          hardest = q;
+          hardestCount = mistakes[q];
+        }
+      }
+      document.getElementById("mistakes").innerText = 
+        "錯題總數：" + total + " 次\n" +
+        "最常錯的題目：「" + hardest + "」 (" + hardestCount + " 次)";
+    }
+
+    function checkGameOver() {
+      if (wrongCount >= maxWrong) {
+        document.getElementById("choices").innerHTML = "";
+        document.getElementById("question").innerText = "";
+        document.getElementById("startBtn").style.display = "none"; // 隱藏出題按鈕
+        document.getElementById("gameover").innerText = "🚫 遊戲結束！你已經錯了 " + maxWrong + " 次。";
+      }
+    }
+
+    function resetGame() {
+      score = 0;
+      wrongCount = 0;
+      mistakes = {};
+      document.getElementById("score").innerText = "目前分數：0";
+      document.getElementById("mistakes").innerText = "錯題統計：尚無";
+      document.getElementById("result").innerText = "✅ 已重置紀錄，重新開始挑戰吧！";
+      document.getElementById("question").innerText = "";
+      document.getElementById("choices").innerHTML = "";
+      document.getElementById("gameover").innerText = "";
+      document.getElementById("startBtn").style.display = "inline-block"; // 顯示出題按鈕
+    }
+  </script>
+</body>
+</html>
